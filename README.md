@@ -35,6 +35,15 @@ python3 herdr-mod-space-icons.pyz install
 mkdir -p ~/.config/herdr-app/space-icons    # the installer creates it too; put your icons here
 ```
 
+**On Windows**, install it in PowerShell with Herdr App open and Python 3.9+ (`winget install Python.Python.3.13`, for instance). The icons go in `%USERPROFILE%\.config\herdr-app\space-icons`; `HERDR_SPACE_ICONS` names a folder to copy them from:
+
+```powershell
+$env:HERDR_SPACE_ICONS = "$HOME\Pictures\space-icons"    # optional
+irm https://raw.githubusercontent.com/jermen/herdr-mod-space-icons/main/install.ps1 | iex
+```
+
+[`install.ps1`](install.ps1) downloads the latest release and runs `install`, or `upgrade` once installed: run it again to upgrade, also after a Herdr App update. When the window shows one of Herdr's own layouts, it installs into the personal layout `personal` (`$env:HERDR_LAYOUT` names another), cloned from Herdr's layout if there is none yet. Herdr's layout draws Spaces with `sheet-side` since Herdr App 0.1.20, so the script switches that block back to Herdr's classic `spaces` mod first and keeps the previous layout as a backup.
+
 To upgrade, download it again and run `python3 herdr-mod-space-icons.pyz` with no action. Every [release](https://github.com/jermen/herdr-mod-space-icons/releases) has that file, the same file with the version in its name, and a `.deb`. GitHub Actions tests and builds them on every push (`.github/workflows/build.yml`) and publishes a release when `VERSION` on `main` has none yet.
 
 A release comes as two packages with the same files. `python3 build.py` writes both to `dist/`:

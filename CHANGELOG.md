@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (2026-12-19)
+
+- **Every file is read and written as UTF-8.** Python on Windows otherwise uses the system code page (cp1250 on Czech Windows), while Herdr reads mods and layouts as UTF-8. The installer read Herdr's Spaces mod as bytes already, but its version, its own mod's marker, `herdr-app check`'s output and the layout it rewrites went through the code page, so a layout with characters outside ASCII would have come out unreadable (Herdr's own layout has none). A test checks that every text read and write in the release names UTF-8.
+- **`install.ps1` installs on Windows** in one line of PowerShell: `irm https://raw.githubusercontent.com/jermen/herdr-mod-space-icons/main/install.ps1 | iex`, with `$env:HERDR_SPACE_ICONS` naming a folder of icons to copy in. It downloads the latest release and runs `install`, or `upgrade` once installed. When the window shows one of Herdr's own layouts, it uses the personal layout `personal` (or `$env:HERDR_LAYOUT`), cloned from Herdr's layout if there is none yet. Herdr's layout draws Spaces with `sheet-side` since Herdr App 0.1.20, which the installer refuses; the script switches that block back to Herdr's classic `spaces` mod, keeping the previous layout as a backup.
+- The icons are drawn as in 0.2.0.
+
 ## 0.2.0 (2026-12-03)
 
 - The other way round: a file fits a space when the space's name contains the file's name (without its extension), so `acme.png` covers every Acme space.

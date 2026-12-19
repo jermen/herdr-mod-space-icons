@@ -42,7 +42,7 @@ MARK = (re.compile(r'el\.child\((h_flex\(\)\.size\((\d+(?:\.\d+)?)\)[^\n]*?\.chi
 
 
 def version():
-    return (ROOT/'VERSION').read_text().strip()
+    return (ROOT/'VERSION').read_text(encoding='utf-8').strip()
 
 
 def patch(source):
@@ -83,7 +83,7 @@ def build(app):
 
 def ours(folder):
     try:
-        return (folder/'main.js').read_text().startswith(MARKER)
+        return (folder/'main.js').read_text(encoding='utf-8').startswith(MARKER)
     except (OSError, UnicodeDecodeError):
         return False
 
@@ -130,7 +130,7 @@ def check(app, checker, files):
         folder.mkdir()
         for name, data in files.items():
             (folder/name).write_bytes(data)
-        done = subprocess.run([checker, 'check', str(folder)], capture_output=True, text=True)
+        done = subprocess.run([checker, 'check', str(folder)], capture_output=True, text=True, encoding='utf-8', errors='replace')
         if done.returncode:
             raise ValueError(f'herdr-app check failed; nothing changed:\n{(done.stdout + done.stderr).strip()}')
 
@@ -194,7 +194,7 @@ def edit_layout(app, name, change):
         with backup.open('xb') as f:
             f.write(before)
         shutil.copymode(path, backup)
-        with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as f:
+        with tempfile.NamedTemporaryFile('w', encoding='utf-8', newline='\n', dir=path.parent, delete=False) as f:
             try:
                 json.dump(layout, f, ensure_ascii=False, indent=2)
                 f.write('\n')

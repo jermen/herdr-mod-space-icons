@@ -47,6 +47,8 @@ def version():
 
 def patch(source):
     """Herdr's Spaces main.js with a space's icon in place of its letter mark."""
+    # Herdr App for Windows ships its mods with CRLF line endings. The mod built here has LF.
+    source = source.replace('\r\n', '\n')
     if re.search(r'\b(SpaceIcons|spaceIcons)\b', source) or MARKER in source:
         raise ValueError(f"Herdr's Spaces mod already mentions space icons; this release can't build on it.")
     for what, (pattern, replace) in (('its import from "herdr"', IMPORT), ('its init(props, cx)', INIT),

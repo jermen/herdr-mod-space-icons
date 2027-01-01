@@ -40,6 +40,9 @@ class Patch(unittest.TestCase):
         self.assertIn('  init(_props, cx) {\n    this.spaceIcons = new SpaceIcons(cx);\n', out)
         self.assertIn('el.child(this.spaceIcons.mark(w.name, 18) ?? h_flex().size(18)', out)
 
+    def test_windows_line_endings(self):
+        self.assertEqual(m.patch(self.source.replace('\n', '\r\n')), m.patch(self.source))
+
     def test_an_unknown_shape_is_refused(self):
         broken = {
             'letter mark gone': self.source.replace('spaceAvatar(w.name)', 'mark(w)'),
@@ -134,6 +137,17 @@ class Actions(unittest.TestCase):
         self.assertFalse(self.dest.exists())
         self.assertEqual(len(list(self.app.glob('spaces-with-icons.removed-*.bak'))), 1)
         self.assertTrue((self.app/'space-icons').is_dir())
+
+    def test_a_spaces_mod_with_windows_line_endings(self):
+        self.run_main('install')
+        built = (self.dest/'main.js').read_bytes()
+        self.run_main('uninstall')
+        shipped = self.app/'mods/spaces/main.js'
+        shipped.write_bytes(shipped.read_bytes().replace(b'\n', b'\r\n'))
+        self.run_main('install')
+        # The same mod but for the line that names the shipped file's hash.
+        self.assertEqual((self.dest/'main.js').read_bytes().split(b'\n', 1)[1], built.split(b'\n', 1)[1])
+        self.assertIn('current', self.run_main('upgrade'))
 
     def test_a_failed_check_changes_nothing(self):
         before = self.layout.read_bytes()

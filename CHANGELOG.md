@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 (2027-01-01)
+
+- **Installs on Herdr App for Windows.** That build ships its mods with CRLF line endings, and the installer looked for the three places it extends in Herdr's Spaces mod with LF only, so `install` stopped with "Herdr's Spaces mod has 0 places for its import from "herdr"" and changed nothing. It now reads either; the mod it builds has LF. After the failed run the personal layout already shows Herdr's classic `spaces` mod, so running `install.ps1` again finishes the install.
+
 ## 0.3.0 (2026-12-19)
 
 - **Every file is read and written as UTF-8.** Python on Windows otherwise uses the system code page (cp1250 on Czech Windows), while Herdr reads mods and layouts as UTF-8. The installer read Herdr's Spaces mod as bytes already, but its version, its own mod's marker, `herdr-app check`'s output and the layout it rewrites went through the code page, so a layout with characters outside ASCII would have come out unreadable (Herdr's own layout has none). A test checks that every text read and write in the release names UTF-8.

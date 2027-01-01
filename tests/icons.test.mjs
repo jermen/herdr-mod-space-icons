@@ -56,11 +56,12 @@ function watches() {
   return { all, make };
 }
 
-function herdr({ listing = null, checking = false, spaces = [] } = {}) {
+function herdr({ listing = null, checking = false, spaces = [], appHome = "/home/me/.config/herdr-app/", settings = {} } = {}) {
   const w = watches();
   const calls = [];
   const stub = {
-    appHome: "/home/me/.config/herdr-app/",
+    appHome,
+    settings,
     checking,
     listing,
     spaces,
@@ -71,10 +72,15 @@ function herdr({ listing = null, checking = false, spaces = [] } = {}) {
     watchFolder: w.make,
     exec: async (command, args, options) => {
       calls.push([command, ...args]);
-      if (command !== "ls") throw new Error(`unexpected ${command}`);
-      return stub.listing === null
-        ? { code: 2, stdout: "", stderr: "ls: cannot access: No such file or directory" }
-        : { code: 0, stdout: stub.listing, stderr: "" };
+      if (command === "wslpath") {
+        const [, drive, rest] = /^([A-Z]):(.*)$/.exec(args[1]);
+        return { code: 0, stdout: `/mnt/${drive.toLowerCase()}${rest.replaceAll("\\", "/")}\n`, stderr: "" };
+      }
+      // Windows has no ls, and only Windows (without WSL) is asked for its PowerShell.
+      const windows = /^[A-Z]:/.test(stub.appHome) && !stub.settings.wsl;
+      if (command !== (windows ? "powershell" : "ls")) throw new Error(`cannot run ${command}: program not found`);
+      if (stub.listing === null) return { code: windows ? 1 : 2, stdout: "", stderr: "no such folder" };
+      return { code: 0, stdout: windows ? stub.listing.replaceAll("\n", "\r\n") : stub.listing, stderr: "" };
     },
   };
   globalThis.herdrStub = stub;
@@ -127,6 +133,10 @@ test("files: images only, hidden ones left out, longest name first, then name or
   assert.deepEqual(iconFiles("On  Call.PNG\n")[0], { file: "On  Call.PNG", key: "on-call" });
 });
 
+test("files: a listing with Windows line endings", () => {
+  assert.deepEqual(iconFiles("acme.png\r\nnotes.txt\r\nOn Call.svg\r\n").map((f) => f.file), ["On Call.svg", "acme.png"]);
+});
+
 test("pick: a file fits when the space's name contains its name; space, - and _ are one separator", () => {
   const icons = iconFiles("acme.png\non-call.png\nGlobex-Labs.png\nc++.svg\nsvg.png\na.b.png\n");
   assert.equal(pick(icons, "Acme Corp | On-call"), "on-call.png"); // longer than acme
@@ -175,6 +185,48 @@ test("the rebuilt Spaces list shows icons where a file matches and letters elsew
   // Same size and corners as the letter mark.
   const icon = byId(tree, "space-1").kids[0].kids[0];
   assert.deepEqual([icon.args.size, icon.args.rounded], [[18], [5]]);
+});
+
+const LIST = "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); "
+  + "& { param($p) Get-ChildItem -LiteralPath $p -File -Name -ErrorAction Stop } ";
+
+test("on Windows the folder is listed with PowerShell, its path quoted", async () => {
+  const one = [{ id: "1", name: "Acme", active: true, tabs: [], folder: "C:\\w", status: "idle" }];
+  const stub = herdr({ listing: "acme.png\nnotes.txt\n", spaces: one, appHome: "C:\\Users\\O'Brien\\.config\\herdr-app" });
+  const cx = context();
+  const view = new Spaces();
+  view.init(null, cx);
+  await settle();
+  assert.deepEqual(stub.calls,
+    [["powershell", "-NoProfile", "-Command", LIST + "'C:\\Users\\O''Brien\\.config\\herdr-app\\space-icons'"]]);
+  assert.equal(stub.watches[0].path, "C:\\Users\\O'Brien\\.config\\herdr-app\\space-icons");
+  assert.equal(markOf(view.render(cx), "1"), "space-icons/acme.png");
+
+  // No folder yet: letters, and no watch left behind.
+  const none = herdr({ spaces: one, appHome: "C:\\Users\\me\\.config\\herdr-app\\" });
+  const other = new Spaces();
+  other.init(null, cx);
+  await settle();
+  assert.equal(none.calls.length, 1);
+  assert.equal(none.watches[0].path, "C:\\Users\\me\\.config\\herdr-app\\space-icons");
+  assert.equal(none.watches[0].cancelled, true);
+  assert.equal(markOf(other.render(cx), "1"), "A");
+});
+
+test("on Windows with WSL the folder is listed inside the distribution", async () => {
+  const stub = herdr({
+    listing: "acme.png\n", appHome: "C:\\Users\\me\\.config\\herdr-app", settings: { wsl: "Ubuntu" },
+    spaces: [{ id: "1", name: "Acme", active: true, tabs: [], folder: "/w", status: "idle" }],
+  });
+  const cx = context();
+  const view = new Spaces();
+  view.init(null, cx);
+  await settle();
+  assert.deepEqual(stub.calls, [
+    ["wslpath", "-u", "C:\\Users\\me\\.config\\herdr-app\\space-icons"],
+    ["ls", "-1A", "--", "/mnt/c/Users/me/.config/herdr-app/space-icons"],
+  ]);
+  assert.equal(markOf(view.render(cx), "1"), "space-icons/acme.png");
 });
 
 test("a change in the folder is listed again and redrawn", async () => {

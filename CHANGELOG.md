@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 (2027-01-01)
+
+- **The icons show on Windows.** The mod read the icon folder with `ls`, which Windows does not have, so it never saw a file and every space kept its letter. On Windows it now asks Windows PowerShell for the files' names (`Get-ChildItem`), as Herdr's own Files panel lists a folder there. When Herdr uses WSL it runs programs inside the distribution, so the folder's path is translated with `wslpath` and listed with `ls` there.
+- The tests now list a real folder with the system's own program, and GitHub Actions runs that test on Windows too, before a release is published.
+- To get it, run `install.ps1` again (or the `.pyz` with no action): the upgrade rebuilds the mod.
+
 ## 0.3.1 (2027-01-01)
 
 - **Installs on Herdr App for Windows.** That build ships its mods with CRLF line endings, and the installer looked for the three places it extends in Herdr's Spaces mod with LF only, so `install` stopped with "Herdr's Spaces mod has 0 places for its import from "herdr"" and changed nothing. It now reads either; the mod it builds has LF. After the failed run the personal layout already shows Herdr's classic `spaces` mod, so running `install.ps1` again finishes the install.

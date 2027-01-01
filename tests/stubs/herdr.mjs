@@ -3,6 +3,7 @@ const stub = () => globalThis.herdrStub;
 
 export const appHome = () => stub().appHome;
 export const checking = () => stub().checking;
+export const settings = () => stub().settings ?? {};
 export const exec = (...args) => stub().exec(...args);
 export const hc = async () => ({ code: 0, stdout: '{"machines":[]}', stderr: "" });
 export const watchFolder = (path) => stub().watchFolder(path);
